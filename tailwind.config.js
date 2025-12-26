@@ -22,7 +22,9 @@ export default {
   				'JetBrains Mono',
   				'Fira Code',
   				'Consolas',
-  				'monospace'
+  				'monospace',
+          'Courier New',
+          'Courier'
   			]
   		},
   		fontSize: {
@@ -91,6 +93,11 @@ export default {
   		},
   		colors: {
   			background: 'hsl(var(--background))',
+        retro: {
+          gray: '#C0C0C0',
+          teal: '#008080',
+          blue: '#000080',
+        },
   			foreground: 'hsl(var(--foreground))',
   			muted: {
   				DEFAULT: 'hsl(var(--muted))',

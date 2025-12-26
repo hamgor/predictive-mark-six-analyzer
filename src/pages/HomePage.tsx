@@ -1,138 +1,148 @@
-// Home page of the app.
-// Currently a demo placeholder "please wait" screen.
-// Replace this file with your actual app UI. Do not delete it to use some other file as homepage. Simply replace the entire contents of this file.
-
-import { useEffect, useMemo, useState } from 'react'
-import { Sparkles } from 'lucide-react'
-
-import { ThemeToggle } from '@/components/ThemeToggle'
-import { HAS_TEMPLATE_DEMO, TemplateDemo } from '@/components/TemplateDemo'
-import { Button } from '@/components/ui/button'
-import { Toaster, toast } from '@/components/ui/sonner'
-
-function formatDuration(ms: number): string {
-  const total = Math.max(0, Math.floor(ms / 1000))
-  const m = Math.floor(total / 60)
-  const s = total % 60
-  return `${m}:${s.toString().padStart(2, '0')}`
-}
-
+import React, { useState, useMemo } from 'react';
+import { RetroWindow } from '@/components/ui/retro-window';
+import { RetroButton } from '@/components/ui/retro-button';
+import { PredictionsDisplay } from '@/components/predictions-display';
+import { parseData, analyze, generatePredictions, RankedNumber } from '@/lib/lotto-logic';
+import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
+import { Terminal, Database, TrendingUp, Sparkles, RefreshCw } from 'lucide-react';
+const INITIAL_DATA = `1, 10, 22, 29, 33, 41
+4, 12, 18, 25, 30, 48
+7, 14, 21, 31, 35, 42
+2, 11, 23, 34, 44, 49
+5, 13, 19, 26, 36, 47
+8, 15, 24, 32, 37, 43
+3, 16, 27, 38, 45, 46
+6, 17, 20, 28, 39, 40
+9, 22, 33, 41, 44, 48
+1, 2, 3, 4, 5, 6
+10, 11, 12, 13, 14, 15
+20, 21, 22, 23, 24, 25
+30, 31, 32, 33, 34, 35
+40, 41, 42, 43, 44, 45
+46, 47, 48, 49, 1, 2
+3, 7, 11, 15, 19, 23
+27, 31, 35, 39, 43, 47
+2, 6, 10, 14, 18, 22
+26, 30, 34, 38, 42, 46
+5, 9, 13, 17, 21, 25`;
 export function HomePage() {
-  const [coins, setCoins] = useState(0)
-  const [isRunning, setIsRunning] = useState(false)
-  const [startedAt, setStartedAt] = useState<number | null>(null)
-  const [elapsedMs, setElapsedMs] = useState(0)
-
-  useEffect(() => {
-    if (!isRunning || startedAt === null) return
-
-    const t = setInterval(() => {
-      setElapsedMs(Date.now() - startedAt)
-    }, 250)
-
-    return () => clearInterval(t)
-  }, [isRunning, startedAt])
-
-  const formatted = useMemo(() => formatDuration(elapsedMs), [elapsedMs])
-
-  const onPleaseWait = () => {
-    setCoins((c) => c + 1)
-
-    if (!isRunning) {
-      // Resume from the current elapsed time
-      setStartedAt(Date.now() - elapsedMs)
-      setIsRunning(true)
-      toast.success('Building your app…', {
-        description: "Hang tight — we're setting everything up.",
-      })
-      return
-    }
-
-    setIsRunning(false)
-    toast.info('Still working…', {
-      description: 'You can come back in a moment.',
-    })
-  }
-
-  const onReset = () => {
-    setCoins(0)
-    setIsRunning(false)
-    setStartedAt(null)
-    setElapsedMs(0)
-    toast('Reset complete')
-  }
-
-  const onAddCoin = () => {
-    setCoins((c) => c + 1)
-    toast('Coin added')
-  }
-
+  const [rawInput, setRawInput] = useState(INITIAL_DATA);
+  const [isProcessing, setIsProcessing] = useState(false);
+  const [results, setResults] = useState<{
+    ranked: RankedNumber[];
+    predictions: ReturnType<typeof generatePredictions>;
+  } | null>(null);
+  const handleAnalyze = () => {
+    setIsProcessing(true);
+    // Simulate legacy system processing delay
+    setTimeout(() => {
+      const history = parseData(rawInput);
+      const ranked = analyze(history);
+      const predictions = generatePredictions(ranked);
+      setResults({ ranked, predictions });
+      setIsProcessing(false);
+    }, 800);
+  };
+  const chartData = useMemo(() => {
+    if (!results) return [];
+    return results.ranked.slice(0, 12).map(r => ({
+      name: `#${r.number}`,
+      score: r.score
+    }));
+  }, [results]);
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-background text-foreground p-4 overflow-hidden relative">
-      <ThemeToggle />
-      <div className="absolute inset-0 bg-gradient-rainbow opacity-10 dark:opacity-20 pointer-events-none" />
-
-      <div className="text-center space-y-8 relative z-10 animate-fade-in w-full">
-        <div className="flex justify-center">
-          <div className="w-16 h-16 rounded-2xl bg-gradient-primary flex items-center justify-center shadow-primary floating">
-            <Sparkles className="w-8 h-8 text-white rotating" />
+    <div className="min-h-screen bg-[#008080] font-mono p-4 md:p-8">
+      {/* Scanline Effect Overlay */}
+      <div className="fixed inset-0 pointer-events-none z-50 opacity-[0.03] bg-[linear-gradient(rgba(18,16,16,0)_50%,rgba(0,0,0,0.25)_50%),linear-gradient(90deg,rgba(255,0,0,0.06),rgba(0,255,0,0.02),rgba(0,0,255,0.06))] bg-[length:100%_2px,3px_100%]" />
+      <div className="max-w-7xl mx-auto space-y-6">
+        {/* Header Bar */}
+        <header className="flex items-center justify-between bg-[#C0C0C0] border-t-2 border-l-2 border-white border-b-2 border-b-black border-r-2 border-r-black px-4 py-2 mb-8">
+          <div className="flex items-center gap-3">
+            <div className="bg-[#000080] p-1">
+              <Sparkles className="text-white w-5 h-5" />
+            </div>
+            <h1 className="text-xl font-bold tracking-tighter">RETROLOTTO 98</h1>
           </div>
-        </div>
-
-        <div className="space-y-3">
-          <h1 className="text-5xl md:text-7xl font-display font-bold text-balance leading-tight">
-            Creating your <span className="text-gradient">app</span>
-          </h1>
-          <p className="text-lg md:text-xl text-muted-foreground max-w-xl mx-auto text-pretty">
-            Your application would be ready soon.
-          </p>
-        </div>
-
-        {HAS_TEMPLATE_DEMO ? (
-          <div className="max-w-5xl mx-auto text-left">
-            <TemplateDemo />
+          <div className="text-xs bg-white border-inset p-1 px-3 border-2 border-gray-500 font-bold">
+            SYSTEM STATUS: {isProcessing ? 'PROCESSING...' : 'READY'}
           </div>
-        ) : (
-          <>
-            <div className="flex justify-center gap-4">
-              <Button
-                size="lg"
-                onClick={onPleaseWait}
-                className="btn-gradient px-8 py-4 text-lg font-semibold hover:-translate-y-0.5 transition-all duration-200"
-                aria-live="polite"
+        </header>
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          {/* Data Input Window */}
+          <div className="lg:col-span-4 h-full">
+            <RetroWindow title="NOTEPAD - DRAW_HISTORY.TXT" contentClassName="h-[500px] flex flex-col">
+              <textarea
+                className="w-full h-full p-4 resize-none focus:outline-none text-sm font-mono leading-relaxed selection:bg-[#000080] selection:text-white"
+                value={rawInput}
+                onChange={(e) => setRawInput(e.target.value)}
+                spellCheck={false}
+              />
+            </RetroWindow>
+          </div>
+          {/* Analysis & Visualization */}
+          <div className="lg:col-span-8 space-y-6">
+            <div className="flex justify-center mb-4">
+              <RetroButton 
+                variant="primary" 
+                className="text-lg px-12 py-3" 
+                onClick={handleAnalyze}
+                disabled={isProcessing}
               >
-                Please Wait
-              </Button>
+                {isProcessing ? <RefreshCw className="animate-spin" /> : <TrendingUp />}
+                ANALYZE & PREDICT
+              </RetroButton>
             </div>
-
-            <div className="flex items-center justify-center gap-6 text-sm text-muted-foreground">
-              <div>
-                Time elapsed:{' '}
-                <span className="font-medium tabular-nums text-foreground">{formatted}</span>
-              </div>
-              <div>
-                Coins:{' '}
-                <span className="font-medium tabular-nums text-foreground">{coins}</span>
-              </div>
+            <div className="grid grid-cols-1 gap-6">
+              <RetroWindow title="STATISTICAL_ENGINE.EXE - FREQUENCY CHART" contentClassName="h-[300px] p-4 bg-black">
+                {results ? (
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={chartData}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="#333" />
+                      <XAxis dataKey="name" stroke="#00FF00" fontSize={10} />
+                      <YAxis stroke="#00FF00" fontSize={10} />
+                      <Tooltip 
+                        contentStyle={{ backgroundColor: '#C0C0C0', border: '2px solid black', color: 'black' }}
+                        itemStyle={{ color: '#000080' }}
+                      />
+                      <Bar dataKey="score" fill="#00FF00" />
+                    </BarChart>
+                  </ResponsiveContainer>
+                ) : (
+                  <div className="h-full flex flex-col items-center justify-center text-[#00FF00] font-mono text-sm opacity-50">
+                    <Terminal size={48} className="mb-4" />
+                    <p>AWAITING CALCULATION...</p>
+                  </div>
+                )}
+              </RetroWindow>
+              <RetroWindow title="PREDICTOR_V1.0.MSI - GENERATED SETS" contentClassName="p-6 bg-[#808080]">
+                {results ? (
+                  <PredictionsDisplay predictions={results.predictions} />
+                ) : (
+                  <div className="text-center py-12 text-white/70 italic text-sm">
+                    No data analyzed. Please click the primary action button above.
+                  </div>
+                )}
+              </RetroWindow>
             </div>
-
-            <div className="flex justify-center gap-2">
-              <Button variant="outline" size="sm" onClick={onReset}>
-                Reset
-              </Button>
-              <Button variant="outline" size="sm" onClick={onAddCoin}>
-                Add Coin
-              </Button>
+          </div>
+        </div>
+        {/* Taskbar */}
+        <footer className="fixed bottom-0 left-0 right-0 h-10 bg-[#C0C0C0] border-t-2 border-white flex items-center px-1 z-40">
+          <button className="flex items-center gap-1 bg-[#C0C0C0] border-t-2 border-l-2 border-white border-b-2 border-b-black border-r-2 border-r-black px-2 py-0.5 font-bold text-sm h-8 hover:bg-gray-300">
+            <div className="w-4 h-4 bg-[#000080] flex items-center justify-center"><Sparkles size={10} className="text-white"/></div>
+            Start
+          </button>
+          <div className="mx-2 h-6 w-[2px] bg-gray-400 border-r border-white" />
+          <div className="flex-1 flex gap-1 overflow-hidden">
+            <div className="bg-[#e0e0e0] border-inset border-2 border-gray-500 px-3 py-0.5 text-xs font-bold flex items-center gap-2 max-w-[150px] truncate">
+              <Database size={12}/> Analysis.exe
             </div>
-          </>
-        )}
+          </div>
+          <div className="bg-[#C0C0C0] border-inset border-2 border-gray-500 px-3 h-8 flex items-center text-xs font-bold">
+            {new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+          </div>
+        </footer>
       </div>
-
-      <footer className="absolute bottom-8 text-center text-muted-foreground/80">
-        <p>Powered by Cloudflare</p>
-      </footer>
-
-      <Toaster richColors closeButton />
     </div>
-  )
+  );
 }
