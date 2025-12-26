@@ -2,7 +2,7 @@
 
 A production-ready full-stack application template built with React, shadcn/ui, Tailwind CSS, and powered by Cloudflare Workers. Features a type-safe TypeScript backend using Hono for API routing and Durable Objects for scalable, multi-tenant state management (users, chats, etc.).
 
-**[cloudflarebutton]**
+**[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/hamgor/predictive-mark-six-analyzer)**
 
 ## ✨ Key Features
 
@@ -111,7 +111,7 @@ wrangler deploy
 
 **Custom Domain**: Update `wrangler.jsonc` and run `wrangler deploy`.
 
-**[cloudflarebutton]**
+**[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/hamgor/predictive-mark-six-analyzer)**
 
 ### Environment Variables
 None required. Durable Objects use Cloudflare's global SQLite.
